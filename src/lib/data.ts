@@ -1,4 +1,4 @@
-import { KINDS, type Kind, type Run, type Tournament, type Tracker } from './types';
+import { KINDS, type Kind, type Tournament, type Tracker } from './types';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -23,15 +23,10 @@ export function parseTournament(v: unknown): Tournament {
 }
 
 export function parseTracker(v: unknown): Tracker {
-  if (!isObj(v) || !Array.isArray(v.runs) || !Array.isArray(v.tournaments)) throw new Error('tracker.json is not in the expected format.');
-  const runs: Run[] = v.runs.map((r: unknown) => {
-    if (!isObj(r) || typeof r.id !== 'string' || typeof r.name !== 'string' || !isDate(r.start) || !(r.bankroll === null || money(r.bankroll))) throw new Error('A run is not in the expected format.');
-    return { id: r.id, name: r.name, start: r.start, bankroll: r.bankroll };
-  });
-  if (!runs.length) throw new Error('tracker.json has no runs.');
+  if (!isObj(v) || !Array.isArray(v.tournaments)) throw new Error('tracker.json is not in the expected format.');
   const tournaments = v.tournaments.map(parseTournament);
   if (new Set(tournaments.map((t) => t.id)).size !== tournaments.length) throw new Error('Two tournaments share an id.');
-  return { updated: isDate(v.updated) ? v.updated : runs[0].start, runs: runs.sort((a, b) => a.start.localeCompare(b.start)), tournaments: byDate(tournaments) };
+  return { updated: isDate(v.updated) ? v.updated : '', tournaments: byDate(tournaments) };
 }
 
 /** Oldest first; same-day tournaments keep the order they were logged in. */
@@ -85,6 +80,6 @@ export function writeChanges(c: Changes): boolean {
 
 /** One tournament per line, so changes read clearly in a diff. */
 export function serialize(t: Tracker): string {
-  const lines = (xs: unknown[]) => xs.map((x) => `    ${JSON.stringify(x)}`).join(',\n');
-  return `{\n  "updated": ${JSON.stringify(t.updated)},\n  "runs": [\n${lines(t.runs)}\n  ],\n  "tournaments": [\n${lines(t.tournaments)}\n  ]\n}\n`;
+  const lines = t.tournaments.map((x) => `    ${JSON.stringify(x)}`).join(',\n');
+  return `{\n  "updated": ${JSON.stringify(t.updated)},\n  "tournaments": [\n${lines}\n  ]\n}\n`;
 }

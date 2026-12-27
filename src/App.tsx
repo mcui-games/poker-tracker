@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Shell } from './components/Shell';
 import { applyChanges, loadTracker, NO_CHANGES, prune, readChanges, writeChanges, type Changes } from './lib/data';
-import { inRun, round2, summarize } from './lib/derived';
+import { summarize } from './lib/derived';
 import { usePage } from './lib/router';
 import type { Tracker } from './lib/types';
 import { LobbyPage } from './pages/LobbyPage';
@@ -27,9 +27,8 @@ export function App() {
   if (error) body = <p className="error" role="alert">The tracker data didn't load. {error} Reload to try again.</p>;
   else if (!t) body = <p className="nudge" role="status">Loading…</p>;
   else {
-    const run = t.runs[t.runs.length - 1];
     if (page === 'log') body = <LogPage t={t} changes={changes} setChanges={(c) => setChanges(prune(c, published!))} />;
-    else if (page === 'lobby') body = <LobbyPage bankroll={round2((run.bankroll ?? 0) + summarize(inRun(t, run)).net)} />;
+    else if (page === 'lobby') body = <LobbyPage bankroll={summarize(t.tournaments).net} />;
     else if (page === 'stats') body = <StatsPage t={t} />;
     else body = <TablePage t={t} />;
   }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { applyChanges, NO_CHANGES, parseTracker, prune, serialize } from './data';
-import { byBuyin, byMonth, chipStacks, inRun, longestDry, runningTotal, summarize } from './derived';
+import { byBuyin, byMonth, chipStacks, comebacks, longestDry, runningTotal, summarize } from './derived';
 import { ordinal } from './format';
 import { judge } from './lobby';
 import { parseHash } from './router';
@@ -16,14 +16,12 @@ describe('history', () => {
   it('matches the spreadsheet it came from', () => {
     const s = summarize(old);
     expect(s).toMatchObject({ played: 141, cashed: 19, buyins: 2428, prizes: 2864.84, net: 436.84 });
-    expect(runningTotal({ ...t, tournaments: old }).at(-1)?.total).toBe(436.84);
+    expect(runningTotal(old).at(-1)?.total).toBe(436.84);
   });
   it('groups add back up to the whole', () => {
     for (const g of [byMonth(old), byBuyin(old)]) expect(g.reduce((n, x) => n + x.s.played, 0)).toBe(141);
   });
-  it('keeps each run separate', () => {
-    expect(t.runs.slice(0, 2).map((r) => summarize(inRun({ ...t, tournaments: old }, r)).net)).toEqual([516.24, -79.4]);
-  });
+  it('marks where play resumed after a break', () => expect(comebacks(old).map((i) => old[i].date)).toEqual(['2026-08-01']));
   it('finds the longest stretch without a cash', () => {
     expect(longestDry([0, 5, 0, 0, 0, 5, 0].map((prize) => mk({ prize })))).toBe(3);
   });
@@ -40,9 +38,9 @@ describe('changes made on the site', () => {
     expect(prune(c, t)).toEqual(c);
   });
   it('rejects bad data', () => {
-    expect(() => parseTracker({ runs: [], tournaments: [] })).toThrow();
-    expect(() => parseTracker({ runs: t.runs, tournaments: [mk({ buyin: -1 })] })).toThrow();
-    expect(() => parseTracker({ runs: t.runs, tournaments: [mk({}), mk({})] })).toThrow();
+    expect(() => parseTracker({ tournaments: 'none' })).toThrow();
+    expect(() => parseTracker({ tournaments: [mk({ buyin: -1 })] })).toThrow();
+    expect(() => parseTracker({ tournaments: [mk({}), mk({})] })).toThrow();
   });
 });
 

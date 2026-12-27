@@ -1,10 +1,5 @@
 {
   "updated": "2026-12-27",
-  "runs": [
-    {"id":"2025","name":"2025","start":"2025-03-13","bankroll":null},
-    {"id":"aug-2026","name":"August 2026","start":"2026-08-01","bankroll":248},
-    {"id":"fresh-start","name":"Fresh start","start":"2026-12-27","bankroll":100}
-  ],
   "tournaments": [
     {"id":"t001","date":"2025-03-13","buyin":20,"prize":0},
     {"id":"t002","date":"2025-03-15","buyin":22,"prize":520},

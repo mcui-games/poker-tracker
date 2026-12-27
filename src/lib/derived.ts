@@ -1,4 +1,4 @@
-import type { Run, Tournament, Tracker } from './types';
+import type { Tournament } from './types';
 
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 const sum = (xs: number[]) => round2(xs.reduce((a, b) => a + b, 0));
@@ -11,15 +11,17 @@ export function summarize(ts: Tournament[]): Summary {
   return { played: ts.length, cashed, buyins, prizes, net: n, roi: buyins ? n / buyins : 0, cashRate: ts.length ? cashed / ts.length : 0, avgBuyin: ts.length ? buyins / ts.length : 0 };
 }
 
-export const runOf = (runs: Run[], date: string): Run => [...runs].reverse().find((r) => r.start <= date) ?? runs[0];
-export const inRun = (t: Tracker, run: Run) => t.tournaments.filter((x) => runOf(t.runs, x.date).id === run.id);
-
-export interface Point { t: Tournament; total: number; run: Run }
-/** Running total after each tournament, across every run. */
-export function runningTotal(t: Tracker): Point[] {
+export interface Point { t: Tournament; total: number }
+/** The bankroll after each tournament, starting from nothing. */
+export function runningTotal(ts: Tournament[]): Point[] {
   let total = 0;
-  return t.tournaments.map((x) => { total = round2(total + net(x)); return { t: x, total, run: runOf(t.runs, x.date) }; });
+  return ts.map((t) => { total = round2(total + net(t)); return { t, total }; });
 }
+
+/** Tournaments that came after a long break. */
+export const BREAK_DAYS = 60;
+export const comebacks = (ts: Tournament[]): number[] =>
+  ts.flatMap((t, i) => (i > 0 && Date.parse(t.date) - Date.parse(ts[i - 1].date) > BREAK_DAYS * 864e5 ? [i] : []));
 
 export interface Group { key: string; list: Tournament[]; s: Summary }
 export function byMonth(ts: Tournament[]): Group[] {

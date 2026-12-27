@@ -13,16 +13,7 @@ export interface Tournament {
   notes?: string;
 }
 
-/** A stretch of play with its own bankroll. A tournament belongs to the last run that had started by its date. */
-export interface Run {
-  id: string;
-  name: string;
-  start: string;
-  bankroll: number | null; // null: the starting amount was never written down
-}
-
 export interface Tracker {
   updated: string;
-  runs: Run[];
   tournaments: Tournament[];
 }
