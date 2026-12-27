@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RivMark, Rivs, Section } from '../components/ui';
 import { countChanges, serialize, type Changes } from '../lib/data';
 import { byMonth, net } from '../lib/derived';
@@ -52,6 +52,28 @@ function Editor({ start, onSave, onCancel, onDelete }: { start?: Tournament; onS
   );
 }
 
+/** Notes stay out of sight until you point at, tap or press Enter on the button. */
+function Note({ id, text }: { id: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const mouse = useRef(false);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  return (
+    <span className="note" ref={box}
+      onPointerEnter={(e) => { mouse.current = e.pointerType === 'mouse'; if (mouse.current) setOpen(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') { mouse.current = false; setOpen(false); } }}>
+      <button type="button" className="note-btn" aria-expanded={open} aria-controls={`note-${id}`} onClick={() => setOpen(mouse.current || !open)}>Note</button>
+      <span className="note-pop" id={`note-${id}`} hidden={!open}><span>{text}</span></span>
+    </span>
+  );
+}
+
 export function LogPage({ t, changes, setChanges }: { t: Tracker; changes: Changes; setChanges: (c: Changes) => void }) {
   const [filter, setFilter] = useState<Filter>('all');
   const [edit, setEdit] = useState<string | null>(() => (query().has('new') ? 'new' : null));
@@ -98,9 +120,8 @@ export function LogPage({ t, changes, setChanges }: { t: Tracker; changes: Chang
                   <span className="log-buyin"><Rivs n={x.buyin} fixed /><small>buy-in</small></span>
                   <span className="log-prize">{x.prize > 0 ? <><Rivs n={x.prize} fixed /><small>won</small></> : <span className="muted">no cash</span>}</span>
                   <span className="log-net"><Rivs n={net(x)} signed fixed /></span>
-                  <span className="log-more">{[x.name, KINDS.find(([k]) => k === x.kind)?.[1], x.place && `${ordinal(x.place)} place`, x.level && `joined at level ${x.level}`].filter(Boolean).join(', ')}</span>
+                  <span className="log-more">{[x.name, KINDS.find(([k]) => k === x.kind)?.[1], x.place && `${ordinal(x.place)} place`, x.level && `joined at level ${x.level}`].filter(Boolean).join(', ')}{x.notes && <Note id={x.id} text={x.notes} />}</span>
                   <button type="button" className="link" onClick={() => setEdit(x.id)} aria-label={`Edit ${dayShort(x.date)} tournament`}>Edit</button>
-                  {x.notes && <p className="log-notes">{x.notes}</p>}
                 </li>
               ))}
           </ul>
